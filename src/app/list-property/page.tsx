@@ -12,16 +12,14 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import Image from 'next/image';
-import { Calendar as CalendarIcon, Loader2, UploadCloud, X } from 'lucide-react';
+import { Calendar as CalendarIcon, Loader2 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
-import { db, storage, auth } from '@/lib/firebase';
+import { db, auth } from '@/lib/firebase';
 import { addDoc, collection, Timestamp } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { useAuthState } from 'react-firebase-hooks/auth';
 import { useRouter } from 'next/navigation';
 
@@ -32,19 +30,12 @@ const propertySchema = z.object({
   startingBid: z.coerce.number().min(1000, "Starting bid must be at least $1,000."),
   auctionEndDate: z.date({ required_error: "Auction end date is required." }),
   description: z.string().min(50, "Description must be at least 50 characters long."),
-  photos: z.custom<File[]>().refine(files => files?.length >= 1, "At least one photo is required."),
 });
-
-type UploadedImage = {
-    file: File;
-    preview: string;
-}
 
 export default function ListPropertyPage() {
     const { toast } = useToast();
     const router = useRouter();
     const [user] = useAuthState(auth);
-    const [imageFiles, setImageFiles] = useState<UploadedImage[]>([]);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     const form = useForm<z.infer<typeof propertySchema>>({
@@ -56,7 +47,6 @@ export default function ListPropertyPage() {
             startingBid: 1000,
             description: "",
             auctionEndDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days from now
-            photos: [],
         },
     });
     
@@ -69,17 +59,7 @@ export default function ListPropertyPage() {
         setIsSubmitting(true);
 
         try {
-            // 1. Upload images to Firebase Storage
-            const imageUrls = await Promise.all(
-                imageFiles.map(async (img) => {
-                    const storageRef = ref(storage, `properties/${user.uid}/${Date.now()}_${img.file.name}`);
-                    await uploadBytes(storageRef, img.file);
-                    const url = await getDownloadURL(storageRef);
-                    return { url, hint: "property image" }; // Add AI hint generation later if needed
-                })
-            );
-
-            // 2. Create property document in Firestore
+            // Create property document in Firestore
             await addDoc(collection(db, "properties"), {
                 title: values.title,
                 type: values.propertyType,
@@ -88,10 +68,10 @@ export default function ListPropertyPage() {
                 currentBid: values.startingBid,
                 endDate: Timestamp.fromDate(values.auctionEndDate),
                 description: values.description,
-                images: imageUrls,
+                images: [], // No images will be stored
                 seller: user.uid,
                 createdAt: Timestamp.now(),
-                 specs: { // Dummy specs for now
+                 specs: { 
                     bedrooms: values.propertyType === 'villa' ? 3 : undefined,
                     bathrooms: values.propertyType === 'villa' ? 2 : undefined,
                     area: values.propertyType === 'villa' ? 1800 : undefined,
@@ -111,34 +91,6 @@ export default function ListPropertyPage() {
         } finally {
             setIsSubmitting(false);
         }
-    }
-
-    const handlePhotoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-        if (event.target.files) {
-            const files = Array.from(event.target.files);
-            if(files.length + imageFiles.length > 10){
-                toast({ variant: "destructive", title: "Too many photos", description: "You can upload a maximum of 10 photos." });
-                return;
-            }
-            const newImages: UploadedImage[] = files.map(file => ({
-                file,
-                preview: URL.createObjectURL(file)
-            }));
-            
-            const allImages = [...imageFiles, ...newImages];
-            setImageFiles(allImages);
-
-            // Update form value
-            const allFiles = allImages.map(img => img.file);
-            form.setValue('photos', allFiles, { shouldValidate: true });
-        }
-    }
-
-    const removeImage = (index: number) => {
-        const remainingImages = imageFiles.filter((_, i) => i !== index);
-        setImageFiles(remainingImages);
-        const remainingFiles = remainingImages.map(img => img.file);
-        form.setValue('photos', remainingFiles, { shouldValidate: true });
     }
 
     return (
@@ -190,42 +142,6 @@ export default function ListPropertyPage() {
                                                 <FormMessage />
                                             </FormItem>
                                         )} />
-                                    </CardContent>
-                                </Card>
-
-                                <Card>
-                                    <CardHeader><CardTitle>Photos</CardTitle></CardHeader>
-                                    <CardContent>
-                                        <FormField control={form.control} name="photos" render={({ field }) => (
-                                            <FormItem>
-                                                <FormControl>
-                                                    <div className="flex items-center justify-center w-full">
-                                                        <label htmlFor="dropzone-file" className="flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer bg-card hover:bg-muted">
-                                                            <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                                                                <UploadCloud className="w-8 h-8 mb-4 text-muted-foreground"/>
-                                                                <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Click to upload</span> or drag and drop</p>
-                                                                <p className="text-xs text-muted-foreground">PNG or JPG (MAX. 10 files)</p>
-                                                            </div>
-                                                            <Input id="dropzone-file" type="file" className="hidden" multiple onChange={handlePhotoUpload} accept="image/png, image/jpeg" />
-                                                        </label>
-                                                    </div> 
-                                                </FormControl>
-                                                <FormDescription>Upload 1-10 photos of your property.</FormDescription>
-                                                <FormMessage />
-                                            </FormItem>
-                                        )} />
-                                        {imageFiles.length > 0 && (
-                                            <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-4">
-                                                {imageFiles.map((img, index) => (
-                                                    <div key={index} className="relative group">
-                                                        <Image src={img.preview} alt={`Preview ${index + 1}`} width={200} height={150} className="rounded-md object-cover w-full h-full" />
-                                                        <Button type="button" variant="destructive" size="icon" className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => removeImage(index)}>
-                                                            <X className="h-4 w-4" />
-                                                        </Button>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        )}
                                     </CardContent>
                                 </Card>
                             </div>

@@ -96,6 +96,7 @@ export default function PropertyPage({ params }: { params: { id: string } }) {
   }
   
   const endDate = property?.endDate?.toDate();
+  const hasImages = property && property.images && property.images.length > 0;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -117,19 +118,25 @@ export default function PropertyPage({ params }: { params: { id: string } }) {
             <div className="lg:col-span-2">
               <Card>
                 <CardContent className="p-0">
-                  <Carousel className="w-full">
-                    <CarouselContent>
-                      {property.images.map((img, index) => (
-                        <CarouselItem key={index}>
-                          <div className="relative aspect-video">
-                            <Image src={img.url} alt={`${property.title} - image ${index + 1}`} fill className="object-cover rounded-t-lg" data-ai-hint={img.hint}/>
-                          </div>
-                        </CarouselItem>
-                      ))}
-                    </CarouselContent>
-                    <CarouselPrevious className="left-4" />
-                    <CarouselNext className="right-4" />
-                  </Carousel>
+                    {hasImages ? (
+                        <Carousel className="w-full">
+                            <CarouselContent>
+                            {property.images!.map((img, index) => (
+                                <CarouselItem key={index}>
+                                <div className="relative aspect-video">
+                                    <Image src={img.url} alt={`${property.title} - image ${index + 1}`} fill className="object-cover rounded-t-lg" data-ai-hint={img.hint}/>
+                                </div>
+                                </CarouselItem>
+                            ))}
+                            </CarouselContent>
+                            <CarouselPrevious className="left-4" />
+                            <CarouselNext className="right-4" />
+                        </Carousel>
+                    ) : (
+                        <div className="relative aspect-video flex items-center justify-center bg-muted rounded-t-lg">
+                            <Home className="h-24 w-24 text-muted-foreground" />
+                        </div>
+                    )}
                 </CardContent>
               </Card>
 

@@ -8,7 +8,7 @@ export type Property = {
   startingBid: number;
   currentBid: number;
   endDate: Timestamp;
-  images: { url: string, hint: string }[];
+  images?: { url: string, hint: string }[];
   description: string;
   specs: {
     bedrooms?: number;

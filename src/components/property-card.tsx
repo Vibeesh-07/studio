@@ -18,18 +18,19 @@ const propertyTypeIcons = {
 
 export function PropertyCard({ property }: PropertyCardProps) {
   const endDate = property.endDate?.toDate();
+  const hasImages = property.images && property.images.length > 0;
   
   return (
     <Card className="flex flex-col overflow-hidden transition-all hover:shadow-lg">
       <CardHeader className="p-0">
         <Link href={`/property/${property.id}`} className="relative block aspect-video">
-           {property.images && property.images.length > 0 ? (
+           {hasImages ? (
             <Image
-              src={property.images[0].url}
+              src={property.images![0].url}
               alt={property.title}
               fill
               className="object-cover"
-              data-ai-hint={property.images[0].hint}
+              data-ai-hint={property.images![0].hint}
             />
           ) : (
              <div className="flex h-full w-full items-center justify-center bg-muted">
