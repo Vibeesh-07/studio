@@ -11,9 +11,15 @@ interface CountdownTimerProps {
 }
 
 export function CountdownTimer({ endDate, className }: CountdownTimerProps) {
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
+    
   const calculateTimeLeft = () => {
     const difference = +new Date(endDate) - +new Date();
-    let timeLeft = {};
+    let timeLeft: { [key: string]: number } = {};
 
     if (difference > 0) {
       timeLeft = {
@@ -29,6 +35,8 @@ export function CountdownTimer({ endDate, className }: CountdownTimerProps) {
   const [timeLeft, setTimeLeft] = useState<{ [key: string]: number }>(calculateTimeLeft());
 
   useEffect(() => {
+    if (!isClient) return;
+
     const timer = setTimeout(() => {
       setTimeLeft(calculateTimeLeft());
     }, 1000);
@@ -36,10 +44,20 @@ export function CountdownTimer({ endDate, className }: CountdownTimerProps) {
     return () => clearTimeout(timer);
   });
 
+  if (!isClient) {
+    // Render a placeholder on the server and during initial client render
+    return (
+        <Badge variant={"secondary"} className={cn("flex items-center gap-1.5 font-mono tracking-widest", className)}>
+            <Clock className="h-4 w-4" />
+            <span>Loading...</span>
+        </Badge>
+    );
+  }
+
   const timerComponents: JSX.Element[] = [];
 
   Object.entries(timeLeft).forEach(([interval, value]) => {
-    if (value > 0) {
+    if (value > 0 || (interval === 'days' && Object.keys(timeLeft).length > 1) ) { // show 0d if other units exist
       timerComponents.push(
         <span key={interval}>
           {String(value).padStart(2, '0')}{interval.charAt(0)}
