@@ -1,28 +1,45 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { PropertyCard } from '@/components/property-card';
-import { properties as allProperties } from '@/lib/mock-data';
-import type { Property } from '@/lib/mock-data';
+import type { Property } from '@/lib/types';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { SlidersHorizontal } from 'lucide-react';
+import { collection, onSnapshot, query } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function Home() {
-  const [properties, setProperties] = useState<Property[]>(allProperties);
+  const [properties, setProperties] = useState<Property[]>([]);
+  const [loading, setLoading] = useState(true);
   const [locationFilter, setLocationFilter] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
 
+  useEffect(() => {
+    const q = query(collection(db, 'properties'));
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      const props: Property[] = [];
+      querySnapshot.forEach((doc) => {
+        props.push({ id: doc.id, ...doc.data() } as Property);
+      });
+      setProperties(props);
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
   const filteredProperties = useMemo(() => {
-    return allProperties.filter(property => {
+    return properties.filter(property => {
       const locationMatch = property.address.toLowerCase().includes(locationFilter.toLowerCase());
       const typeMatch = typeFilter === 'all' || property.type === typeFilter;
       return locationMatch && typeMatch;
     });
-  }, [locationFilter, typeFilter]);
+  }, [properties, locationFilter, typeFilter]);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -57,7 +74,17 @@ export default function Home() {
             </Button>
           </div>
 
-          {filteredProperties.length > 0 ? (
+          {loading ? (
+             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <div key={i} className="space-y-4">
+                  <Skeleton className="h-[250px] w-full" />
+                  <Skeleton className="h-6 w-3/4" />
+                  <Skeleton className="h-4 w-1/2" />
+                </div>
+              ))}
+            </div>
+          ) : filteredProperties.length > 0 ? (
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
               {filteredProperties.map(property => (
                 <PropertyCard key={property.id} property={property} />

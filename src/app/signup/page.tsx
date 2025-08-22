@@ -2,20 +2,30 @@
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { Logo } from "@/components/logo"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { signInAnonymously } from "firebase/auth"
+import { auth } from "@/lib/firebase"
+import { useToast } from "@/hooks/use-toast"
+
 
 export default function SignupPage() {
   const router = useRouter();
+  const { toast } = useToast();
 
-  const handleSignup = () => {
-    // In a real app, you'd perform user registration here.
-    // For this prototype, we'll just simulate a successful login after signup.
-    localStorage.setItem('isLoggedIn', 'true');
-    router.push('/');
+  const handleSignup = async () => {
+    try {
+      await signInAnonymously(auth);
+      router.push('/');
+    } catch (error) {
+       console.error("Anonymous sign-in failed", error);
+      toast({
+        variant: "destructive",
+        title: "Sign up Failed",
+        description: "Could not sign you up. Please try again.",
+      });
+    }
   }
 
   return (
@@ -30,21 +40,12 @@ export default function SignupPage() {
             <CardDescription>Join BidHome to start your real estate journey.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="username">Username</Label>
-              <Input id="username" placeholder="choose_a_username" required />
-            </div>
-             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" placeholder="you@example.com" required />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <Input id="password" type="password" required />
-            </div>
+            <p className="text-center text-sm text-muted-foreground">
+              Continue as a guest to browse, bid, and list properties.
+            </p>
           </CardContent>
           <CardFooter className="flex flex-col gap-4">
-            <Button className="w-full" onClick={handleSignup}>Create Account</Button>
+            <Button className="w-full" onClick={handleSignup}>Join as Guest</Button>
             <p className="text-center text-sm text-muted-foreground">
               Already have an account?{' '}
               <Link href="/login" className="font-medium text-primary hover:underline">

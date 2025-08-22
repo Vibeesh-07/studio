@@ -1,3 +1,5 @@
+import { Timestamp } from "firebase/firestore";
+
 export type Property = {
   id: string;
   title: string;
@@ -5,9 +7,8 @@ export type Property = {
   address: string;
   startingBid: number;
   currentBid: number;
-  endDate: Date;
-  images: string[];
-  imageHints: string[];
+  endDate: Timestamp;
+  images: { url: string, hint: string }[];
   description: string;
   specs: {
     bedrooms?: number;
@@ -22,7 +23,7 @@ export type Bid = {
     id: string;
     amount: number;
     bidder: string;
-    timestamp: Date;
+    timestamp: Timestamp;
 };
 
 export const properties: Property[] = [];

@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { Home, LandPlot, MapPin, Tag } from 'lucide-react';
-import type { Property } from '@/lib/mock-data';
+import { Home, LandPlot, MapPin } from 'lucide-react';
+import type { Property } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -17,20 +17,31 @@ const propertyTypeIcons = {
 };
 
 export function PropertyCard({ property }: PropertyCardProps) {
+  const endDate = property.endDate?.toDate();
+  
   return (
     <Card className="flex flex-col overflow-hidden transition-all hover:shadow-lg">
       <CardHeader className="p-0">
         <Link href={`/property/${property.id}`} className="relative block aspect-video">
-          <Image
-            src={property.images[0]}
-            alt={property.title}
-            fill
-            className="object-cover"
-            data-ai-hint={property.imageHints[0]}
-          />
-          <div className="absolute right-3 top-3">
-            <CountdownTimer endDate={property.endDate} />
-          </div>
+           {property.images && property.images.length > 0 ? (
+            <Image
+              src={property.images[0].url}
+              alt={property.title}
+              fill
+              className="object-cover"
+              data-ai-hint={property.images[0].hint}
+            />
+          ) : (
+             <div className="flex h-full w-full items-center justify-center bg-muted">
+              <Home className="h-16 w-16 text-muted-foreground" />
+            </div>
+          )}
+
+          {endDate && (
+            <div className="absolute right-3 top-3">
+              <CountdownTimer endDate={endDate} />
+            </div>
+          )}
         </Link>
       </CardHeader>
       <CardContent className="flex-1 p-4">

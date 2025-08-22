@@ -6,28 +6,22 @@ import Link from 'next/link';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { LayoutGrid, LogOut, PlusCircle, User } from 'lucide-react';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useEffect, useState } from 'react';
+import { useAuthState } from 'react-firebase-hooks/auth';
+import { auth } from '@/lib/firebase';
+import { signOut } from 'firebase/auth';
 
 export function Header() {
   const pathname = usePathname();
-  // We'll use local storage to simulate auth state
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const router = useRouter();
+  const [user, loading] = useAuthState(auth);
+  const isLoggedIn = !!user;
 
-  useEffect(() => {
-    // This check is needed to prevent SSR errors with localStorage
-    if (typeof window !== 'undefined') {
-      const loggedIn = localStorage.getItem('isLoggedIn') === 'true';
-      setIsLoggedIn(loggedIn);
-    }
-  }, [pathname]); // Rerun on route change
-
-  const handleLogout = () => {
-    localStorage.removeItem('isLoggedIn');
-    setIsLoggedIn(false);
-    // Redirect to home or login page after logout
-    window.location.href = '/';
+  const handleLogout = async () => {
+    await signOut(auth);
+    router.push('/');
   };
   
   const navLinks = [
@@ -57,7 +51,7 @@ export function Header() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-4">
-          {isLoggedIn && (
+          {!loading && isLoggedIn && (
              <Button asChild className="bg-accent text-accent-foreground hover:bg-accent/90">
                 <Link href="/list-property">
                   <PlusCircle className="mr-2 h-4 w-4" />
@@ -65,11 +59,11 @@ export function Header() {
                 </Link>
               </Button>
           )}
-          {isLoggedIn ? (
+          {!loading && isLoggedIn ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Avatar className="h-9 w-9 cursor-pointer">
-                  <AvatarImage src="https://placehold.co/100x100.png" data-ai-hint="person portrait" alt="User" />
+                  <AvatarImage src={`https://api.dicebear.com/8.x/bottts-neutral/svg?seed=${user.uid}`} alt="User" />
                   <AvatarFallback>U</AvatarFallback>
                 </Avatar>
               </DropdownMenuTrigger>
@@ -93,7 +87,7 @@ export function Header() {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-          ) : (
+          ) : !loading ? (
             <div className="flex items-center gap-2">
               <Button variant="ghost" asChild>
                 <Link href="/login">Login</Link>
@@ -102,7 +96,7 @@ export function Header() {
                 <Link href="/signup">Sign Up</Link>
               </Button>
             </div>
-          )}
+          ) : null}
         </div>
       </div>
     </header>

@@ -1,7 +1,6 @@
 'use client'
 
-import { notFound } from 'next/navigation';
-import { properties as allProperties, bids as allBids, type Bid } from '@/lib/mock-data';
+import { notFound, useRouter } from 'next/navigation';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { Badge } from '@/components/ui/badge';
@@ -9,13 +8,19 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import Image from 'next/image';
-import { MapPin, Home, LandPlot, Users, Bath, Ruler, Trees, DollarSign, Gavel } from 'lucide-react';
+import { MapPin, Home, LandPlot, Users, Bath, Ruler, Trees, Gavel, Loader2 } from 'lucide-react';
 import { CountdownTimer } from '@/components/countdown-timer';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Separator } from '@/components/ui/separator';
 import { useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import { useDocument, useCollection } from 'react-firebase-hooks/firestore';
+import { doc, collection, query, orderBy, addDoc, serverTimestamp, writeBatch, Timestamp } from 'firebase/firestore';
+import { db, auth } from '@/lib/firebase';
+import { useAuthState } from 'react-firebase-hooks/auth';
+import type { Property, Bid } from '@/lib/types';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const propertyTypeIcons = {
   villa: <Home className="h-5 w-5" />,
@@ -23,36 +28,32 @@ const propertyTypeIcons = {
 };
 
 export default function PropertyPage({ params }: { params: { id: string } }) {
-  const property = allProperties.find(p => p.id === params.id);
+  const router = useRouter();
   const { toast } = useToast();
+  const [user, userLoading] = useAuthState(auth);
   
-  const [currentBid, setCurrentBid] = useState(property?.currentBid || 0);
-  const [bidHistory, setBidHistory] = useState<Bid[]>(allBids.slice(0, 3));
+  const [propertyDoc, propertyLoading, propertyError] = useDocument(doc(db, 'properties', params.id));
+  const property: Property | null = propertyDoc?.data() as Property || null;
+
+  const bidsQuery = query(collection(db, 'properties', params.id, 'bids'), orderBy('timestamp', 'desc'));
+  const [bidsCollection, bidsLoading] = useCollection(bidsQuery);
+  const bids = bidsCollection?.docs.map(d => ({id: d.id, ...d.data()})) as Bid[] || [];
+  
   const [newBid, setNewBid] = useState('');
+  const [isPlacingBid, setIsPlacingBid] = useState(false);
+
+  const currentBid = bids?.[0]?.amount || property?.currentBid || 0;
   
-  useEffect(() => {
-    // Simulate other users bidding
-    const interval = setInterval(() => {
-      if (new Date(property?.endDate || 0) > new Date()) {
-        const bidIncrease = Math.floor(Math.random() * 5000) + 1000;
-        setCurrentBid(prev => prev + bidIncrease);
-        setBidHistory(prev => [{
-            id: `b${Math.random()}`,
-            amount: currentBid + bidIncrease,
-            bidder: "Random User",
-            timestamp: new Date()
-        }, ...prev].slice(0, 5));
-      }
-    }, 15000); // New bid every 15 seconds
-
-    return () => clearInterval(interval);
-  }, [property?.endDate, currentBid]);
-
-  if (!property) {
+  if (!propertyLoading && !property) {
     notFound();
   }
 
-  const handlePlaceBid = () => {
+  const handlePlaceBid = async () => {
+    if (!user) {
+        toast({ variant: "destructive", title: "Not Authenticated", description: `You must be logged in to place a bid.` });
+        return;
+    }
+
     const bidAmount = parseFloat(newBid);
     if (isNaN(bidAmount) || bidAmount <= currentBid) {
         toast({
@@ -62,35 +63,66 @@ export default function PropertyPage({ params }: { params: { id: string } }) {
         });
         return;
     }
-    setCurrentBid(bidAmount);
-    setBidHistory(prev => [{
-        id: `b_user_${Math.random()}`,
-        amount: bidAmount,
-        bidder: "You",
-        timestamp: new Date()
-    }, ...prev].slice(0, 5));
-    setNewBid('');
-    toast({
-        title: "Bid Placed!",
-        description: `You are now the highest bidder with $${bidAmount.toLocaleString()}.`,
-    });
+
+    setIsPlacingBid(true);
+    try {
+        const batch = writeBatch(db);
+        
+        // Add new bid to subcollection
+        const newBidRef = doc(collection(db, 'properties', params.id, 'bids'));
+        batch.set(newBidRef, {
+            amount: bidAmount,
+            bidder: user.uid,
+            timestamp: serverTimestamp(),
+        });
+        
+        // Update currentBid on property document
+        const propertyRef = doc(db, 'properties', params.id);
+        batch.update(propertyRef, { currentBid: bidAmount });
+        
+        await batch.commit();
+
+        setNewBid('');
+        toast({
+            title: "Bid Placed!",
+            description: `You are now the highest bidder with $${bidAmount.toLocaleString()}.`,
+        });
+    } catch (error) {
+        console.error("Error placing bid:", error);
+        toast({ variant: "destructive", title: "Bid Failed", description: "Something went wrong. Please try again." });
+    } finally {
+        setIsPlacingBid(false);
+    }
   }
+  
+  const endDate = property?.endDate?.toDate();
 
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
       <main className="flex-1 bg-muted/40">
         <div className="container py-12">
+          {propertyLoading ? (
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+              <div className="lg:col-span-2 space-y-8">
+                <Skeleton className="h-[450px] w-full rounded-lg" />
+                <Skeleton className="h-[200px] w-full rounded-lg" />
+              </div>
+              <div className="lg:col-span-1 space-y-8">
+                <Skeleton className="h-[600px] w-full rounded-lg" />
+              </div>
+            </div>
+          ) : property && (
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
             <div className="lg:col-span-2">
               <Card>
                 <CardContent className="p-0">
                   <Carousel className="w-full">
                     <CarouselContent>
-                      {property.images.map((src, index) => (
+                      {property.images.map((img, index) => (
                         <CarouselItem key={index}>
                           <div className="relative aspect-video">
-                            <Image src={src} alt={`${property.title} - image ${index + 1}`} fill className="object-cover rounded-t-lg" data-ai-hint={property.imageHints[index]}/>
+                            <Image src={img.url} alt={`${property.title} - image ${index + 1}`} fill className="object-cover rounded-t-lg" data-ai-hint={img.hint}/>
                           </div>
                         </CarouselItem>
                       ))}
@@ -146,15 +178,18 @@ export default function PropertyPage({ params }: { params: { id: string } }) {
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
                         <span className="text-muted-foreground">Auction Ends In</span>
-                        <CountdownTimer endDate={property.endDate} />
+                        {endDate && <CountdownTimer endDate={endDate} />}
                     </div>
                     <div className="rounded-lg bg-muted p-4 text-center">
                         <p className="text-sm text-muted-foreground">Current Bid</p>
                         <p className="text-4xl font-bold text-primary transition-all">${currentBid.toLocaleString()}</p>
                     </div>
                     <div className="flex gap-2">
-                        <Input type="number" placeholder={`> $${currentBid.toLocaleString()}`} className="flex-1" value={newBid} onChange={(e) => setNewBid(e.target.value)} />
-                        <Button className="w-full flex-1 bg-accent hover:bg-accent/90" onClick={handlePlaceBid}><Gavel className="mr-2 h-4 w-4" />Place Bid</Button>
+                        <Input type="number" placeholder={`> $${currentBid.toLocaleString()}`} className="flex-1" value={newBid} onChange={(e) => setNewBid(e.target.value)} disabled={isPlacingBid} />
+                        <Button className="w-full flex-1 bg-accent hover:bg-accent/90" onClick={handlePlaceBid} disabled={isPlacingBid || userLoading}>
+                          {isPlacingBid && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                          <Gavel className="mr-2 h-4 w-4" /> Place Bid
+                        </Button>
                     </div>
                      <p className="text-xs text-muted-foreground text-center">Starting bid was ${property.startingBid.toLocaleString()}.</p>
                   </div>
@@ -173,9 +208,16 @@ export default function PropertyPage({ params }: { params: { id: string } }) {
                               </TableRow>
                           </TableHeader>
                           <TableBody>
-                              {bidHistory.map((bid, i) => (
+                              {bidsLoading ? (
+                                  Array.from({length: 3}).map((_, i) => (
+                                    <TableRow key={i}>
+                                      <TableCell><Skeleton className="h-5 w-24" /></TableCell>
+                                      <TableCell><Skeleton className="h-5 w-20 ml-auto" /></TableCell>
+                                    </TableRow>
+                                  ))
+                              ) : bids.map((bid, i) => (
                                   <TableRow key={bid.id} className={i === 0 ? 'bg-primary/10' : ''}>
-                                      <TableCell className="font-medium">{bid.bidder}</TableCell>
+                                      <TableCell className="font-medium">{bid.bidder === user?.uid ? 'You' : `User...${bid.bidder.slice(-4)}`}</TableCell>
                                       <TableCell className="text-right font-medium">${bid.amount.toLocaleString()}</TableCell>
                                   </TableRow>
                               ))}
@@ -185,6 +227,7 @@ export default function PropertyPage({ params }: { params: { id: string } }) {
               </Card>
             </div>
           </div>
+          )}
         </div>
       </main>
       <Footer />
