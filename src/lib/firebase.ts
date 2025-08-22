@@ -2,7 +2,7 @@
 import { initializeApp, getApps, getApp } from "firebase/app";
 import { getFirestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
-import { getAuth } from "firebase/auth";
+import { getAuth, connectAuthEmulator } from "firebase/auth";
 // TODO: Add SDKs for Firebase products that you want to use
 // https://firebase.google.com/docs/web/setup#available-libraries
 
@@ -11,7 +11,7 @@ const firebaseConfig = {
   "apiKey": "AIzaSyC5B1cNj_zc0DhWcfvrzULuh0BChfuUtLo",
   "authDomain": "bidhome-cry6v.firebaseapp.com",
   "projectId": "bidhome-cry6v",
-  "storageBucket": "bidhome-cry6v.firebasestorage.app",
+  "storageBucket": "bidhome-cry6v.appspot.com",
   "messagingSenderId": "100720833705",
   "appId": "1:100720833705:web:c0a4ee58af9c3d8b9265b8",
   "measurementId": ""
@@ -19,7 +19,13 @@ const firebaseConfig = {
 
 
 // Initialize Firebase
-const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
+let app;
+if (!getApps().length) {
+  app = initializeApp(firebaseConfig);
+} else {
+  app = getApp();
+}
+
 const db = getFirestore(app);
 const storage = getStorage(app);
 const auth = getAuth(app);
