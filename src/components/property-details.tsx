@@ -170,7 +170,7 @@ export function PropertyDetails({ propertyId }: { propertyId: string }) {
 
             </div>
             <div className="lg:col-span-1">
-              <Card className="sticky top-24">
+              <Card className="sticky top-24 z-10">
                 <CardHeader>
                   <CardTitle className="text-2xl">{property.title}</CardTitle>
                   <CardDescription className="flex items-center gap-2 pt-1">
