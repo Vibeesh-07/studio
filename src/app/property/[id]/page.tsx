@@ -1,4 +1,4 @@
-'use client'
+'use client';
 
 import { notFound, useRouter } from 'next/navigation';
 import { Header } from '@/components/header';
@@ -44,9 +44,11 @@ export default function PropertyPage({ params }: { params: { id: string } }) {
 
   const currentBid = bids?.[0]?.amount || property?.currentBid || 0;
   
-  if (!propertyLoading && !property) {
-    notFound();
-  }
+  useEffect(() => {
+    if (!propertyLoading && !propertyDoc?.exists()) {
+      notFound();
+    }
+  }, [propertyLoading, propertyDoc]);
 
   const handlePlaceBid = async () => {
     if (!user) {
@@ -134,7 +136,7 @@ export default function PropertyPage({ params }: { params: { id: string } }) {
                         </Carousel>
                     ) : (
                         <div className="relative aspect-video flex items-center justify-center bg-muted rounded-t-lg">
-                            <Home className="h-24 w-24 text-muted-foreground" />
+                             <Image src="https://placehold.co/800x400.png" data-ai-hint="property placeholder" alt="Placeholder" fill className="object-cover rounded-t-lg" />
                         </div>
                     )}
                 </CardContent>
