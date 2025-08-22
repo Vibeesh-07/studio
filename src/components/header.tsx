@@ -14,23 +14,18 @@ export function Header() {
   const pathname = usePathname();
   // We'll use local storage to simulate auth state
   const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [userType, setUserType] = useState<'buyer' | 'seller' | null>(null);
 
   useEffect(() => {
     // This check is needed to prevent SSR errors with localStorage
     if (typeof window !== 'undefined') {
       const loggedIn = localStorage.getItem('isLoggedIn') === 'true';
-      const type = localStorage.getItem('userType') as 'buyer' | 'seller' | null;
       setIsLoggedIn(loggedIn);
-      setUserType(type);
     }
   }, [pathname]); // Rerun on route change
 
   const handleLogout = () => {
     localStorage.removeItem('isLoggedIn');
-    localStorage.removeItem('userType');
     setIsLoggedIn(false);
-    setUserType(null);
     // Redirect to home or login page after logout
     window.location.href = '/';
   };
@@ -39,11 +34,8 @@ export function Header() {
     { href: '/', label: 'Browse' },
   ];
    
-  if (isLoggedIn && userType === 'seller') {
+  if (isLoggedIn) {
     navLinks.push({ href: '/dashboard', label: 'Dashboard' });
-  }
-  if (isLoggedIn && userType === 'buyer') {
-     navLinks.push({ href: '/dashboard', label: 'My Bids' });
   }
 
   return (
@@ -65,7 +57,7 @@ export function Header() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-4">
-          {isLoggedIn && userType === 'seller' && (
+          {isLoggedIn && (
              <Button asChild className="bg-accent text-accent-foreground hover:bg-accent/90">
                 <Link href="/list-property">
                   <PlusCircle className="mr-2 h-4 w-4" />

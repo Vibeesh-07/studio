@@ -6,19 +6,15 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Logo } from "@/components/logo"
 import Link from "next/link"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { useState } from "react"
 import { useRouter } from "next/navigation"
 
 export default function SignupPage() {
-  const [userType, setUserType] = useState<'buyer' | 'seller'>('buyer');
   const router = useRouter();
 
   const handleSignup = () => {
     // In a real app, you'd perform user registration here.
     // For this prototype, we'll just simulate a successful login after signup.
     localStorage.setItem('isLoggedIn', 'true');
-    localStorage.setItem('userType', userType);
     router.push('/');
   }
 
@@ -34,31 +30,17 @@ export default function SignupPage() {
             <CardDescription>Join BidHome to start your real estate journey.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <RadioGroup defaultValue="buyer" onValueChange={(value: 'buyer' | 'seller') => setUserType(value)} className="grid grid-cols-2 gap-4">
-              <div>
-                <RadioGroupItem value="buyer" id="buyer" className="peer sr-only" />
-                <Label htmlFor="buyer" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
-                  I am a Buyer
-                </Label>
-              </div>
-              <div>
-                <RadioGroupItem value="seller" id="seller" className="peer sr-only" />
-                <Label htmlFor="seller" className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
-                  I am a Seller
-                </Label>
-              </div>
-            </RadioGroup>
             <div className="space-y-2">
               <Label htmlFor="username">Username</Label>
               <Input id="username" placeholder="choose_a_username" required />
             </div>
+             <div className="space-y-2">
+              <Label htmlFor="email">Email</Label>
+              <Input id="email" type="email" placeholder="you@example.com" required />
+            </div>
             <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
               <Input id="password" type="password" required />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="confirm-password">Confirm Password</Label>
-              <Input id="confirm-password" type="password" required />
             </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-4">
