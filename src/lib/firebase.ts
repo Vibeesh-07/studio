@@ -10,7 +10,7 @@ import { getAuth } from "firebase/auth";
 const firebaseConfig = {
   "projectId": "bidhome-cry6v",
   "appId": "1:100720833705:web:c0a4ee58af9c3d8b9265b8",
-  "storageBucket": "bidhome-cry6v.appspot.com",
+  "storageBucket": "bidhome-cry6v.firebasestorage.app",
   "apiKey": "AIzaSyC5B1cNj_zc0DhWcfvrzULuh0BChfuUtLo",
   "authDomain": "bidhome-cry6v.firebaseapp.com",
   "messagingSenderId": "100720833705"
