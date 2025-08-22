@@ -11,10 +11,10 @@ const firebaseConfig = {
   "apiKey": "AIzaSyC5B1cNj_zc0DhWcfvrzULuh0BChfuUtLo",
   "authDomain": "bidhome-cry6v.firebaseapp.com",
   "projectId": "bidhome-cry6v",
-  "storageBucket": "bidhome-cry6v.appspot.com",
+  "storageBucket": "bidhome-cry6v.firebasestorage.app",
   "messagingSenderId": "100720833705",
   "appId": "1:100720833705:web:c0a4ee58af9c3d8b9265b8",
-  "measurementId": "G-MEASUREMENT_ID"
+  "measurementId": ""
 };
 
 
