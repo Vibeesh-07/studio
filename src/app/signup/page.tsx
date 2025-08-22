@@ -43,10 +43,19 @@ export default function SignupPage() {
       router.push('/');
     } catch (error: any) {
        console.error("Sign up failed", error);
+       let description = "Could not create your account. Please try again.";
+       if (error.code === 'auth/email-already-in-use') {
+           description = "This username is already taken.";
+       } else if (error.code === 'auth/operation-not-allowed') {
+           description = "Email/Password sign-up is not enabled in the Firebase console.";
+       } else if (error.code === 'auth/configuration-not-found') {
+            description = "Firebase configuration is incorrect. Please check your firebase.ts file.";
+       }
+
       toast({
         variant: "destructive",
         title: "Sign up Failed",
-        description: error.code === 'auth/email-already-in-use' ? "This username is already taken." : "Could not create your account. Please try again.",
+        description: description,
       });
     } finally {
         setIsSubmitting(false);
