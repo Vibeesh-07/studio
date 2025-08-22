@@ -33,7 +33,7 @@ export function PropertyDetails({ propertyId }: { propertyId: string }) {
   const [user, userLoading] = useAuthState(auth);
   
   const [propertyDoc, propertyLoading, propertyError] = useDocument(doc(db, 'properties', propertyId));
-  const property: Property | null = propertyDoc?.data() as Property || null;
+  const property: Property | null = propertyDoc?.exists() ? { id: propertyDoc.id, ...propertyDoc.data() } as Property : null;
 
   const bidsQuery = query(collection(db, 'properties', propertyId, 'bids'), orderBy('timestamp', 'desc'));
   const [bidsCollection, bidsLoading] = useCollection(bidsQuery);
@@ -54,6 +54,11 @@ export function PropertyDetails({ propertyId }: { propertyId: string }) {
     if (!user) {
         toast({ variant: "destructive", title: "Not Authenticated", description: `You must be logged in to place a bid.` });
         return;
+    }
+    
+    if (!property) {
+      toast({ variant: "destructive", title: "Property not found", description: "Cannot place a bid on a non-existent property."});
+      return;
     }
 
     const bidAmount = parseFloat(newBid);
@@ -76,6 +81,7 @@ export function PropertyDetails({ propertyId }: { propertyId: string }) {
             amount: bidAmount,
             bidder: user.uid,
             timestamp: serverTimestamp(),
+            propertySeller: property.seller,
         });
         
         // Update currentBid on property document

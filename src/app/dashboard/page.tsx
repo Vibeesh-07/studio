@@ -7,23 +7,53 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DollarSign, Gavel, Home } from "lucide-react";
 import { PropertyCard } from "@/components/property-card";
 import { useCollection } from "react-firebase-hooks/firestore";
-import { collection, query, where } from "firebase/firestore";
+import { collection, query, where, getDocs, collectionGroup } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { useAuthState } from "react-firebase-hooks/auth";
 import type { Property } from "@/lib/types";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useEffect, useState } from "react";
 
 export default function DashboardPage() {
   const [user, loading] = useAuthState(auth);
+  const [totalBids, setTotalBids] = useState(0);
+  const [bidsLoading, setBidsLoading] = useState(true);
 
   const userPropertiesQuery = user ? query(collection(db, "properties"), where("seller", "==", user.uid)) : null;
   const [userPropertiesCollection, propertiesLoading] = useCollection(userPropertiesQuery);
   const userProperties = userPropertiesCollection?.docs.map(d => ({ id: d.id, ...d.data() })) as Property[] || [];
   
+  useEffect(() => {
+    if (user && !propertiesLoading) {
+      const fetchBids = async () => {
+        setBidsLoading(true);
+        if (userProperties.length === 0) {
+            setTotalBids(0);
+            setBidsLoading(false);
+            return;
+        }
+        
+        try {
+            const bidsQuery = query(collectionGroup(db, 'bids'), where('propertySeller', '==', user.uid));
+            const bidsSnapshot = await getDocs(bidsQuery);
+            setTotalBids(bidsSnapshot.size);
+        } catch (error) {
+            console.error("Error fetching total bids:", error);
+            setTotalBids(0);
+        } finally {
+            setBidsLoading(false);
+        }
+      };
+      fetchBids();
+    }
+  }, [user, propertiesLoading, userProperties.length]);
+
+
   const activeListings = userProperties.filter(p => p.endDate.toDate() > new Date());
   const soldListings = userProperties.filter(p => p.endDate.toDate() <= new Date());
+  const totalSalesValue = soldListings.reduce((acc, p) => acc + p.currentBid, 0);
   
-  const isLoading = loading || propertiesLoading;
+  const isLoading = loading || propertiesLoading || bidsLoading;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -55,7 +85,7 @@ export default function DashboardPage() {
                   <Gavel className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">...</div>
+                  <div className="text-2xl font-bold">{totalBids}</div>
                   <p className="text-xs text-muted-foreground">Across all your listings.</p>
                 </CardContent>
               </Card>
@@ -65,7 +95,7 @@ export default function DashboardPage() {
                   <DollarSign className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">...</div>
+                  <div className="text-2xl font-bold">${totalSalesValue.toLocaleString()}</div>
                   <p className="text-xs text-muted-foreground">From {soldListings.length} sold properties.</p>
                 </CardContent>
               </Card>
@@ -98,10 +128,18 @@ export default function DashboardPage() {
                 )}
               </TabsContent>
               <TabsContent value="sold" className="mt-4">
-                 <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-muted-foreground/30 bg-card p-12 text-center">
-                    <h3 className="text-2xl font-semibold tracking-tight">No Sold Properties</h3>
-                    <p className="text-muted-foreground">Completed auctions will appear here.</p>
-                </div>
+                 {soldListings.length > 0 ? (
+                    <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                        {soldListings.map(property => (
+                        <PropertyCard key={property.id} property={property} />
+                        ))}
+                    </div>
+                    ) : (
+                    <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-muted-foreground/30 bg-card p-12 text-center">
+                        <h3 className="text-2xl font-semibold tracking-tight">No Sold Properties</h3>
+                        <p className="text-muted-foreground">Completed auctions will appear here.</p>
+                    </div>
+                 )}
               </TabsContent>
               <TabsContent value="bids" className="mt-4">
                 <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-muted-foreground/30 bg-card p-12 text-center">

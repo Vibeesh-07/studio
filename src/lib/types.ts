@@ -24,4 +24,5 @@ export type Bid = {
     amount: number;
     bidder: string;
     timestamp: Timestamp;
+    propertySeller?: string;
 };
