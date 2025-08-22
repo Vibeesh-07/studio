@@ -32,6 +32,21 @@ export function Header() {
     navLinks.push({ href: '/dashboard', label: 'Dashboard' });
   }
 
+  const getUsername = () => {
+    if (user?.email) {
+      return user.email.split('@')[0];
+    }
+    return 'User';
+  }
+  
+  const getUsernameFallback = () => {
+    if (user?.email) {
+      return user.email.charAt(0).toUpperCase();
+    }
+    return 'U';
+  }
+
+
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-16 max-w-7xl items-center">
@@ -64,12 +79,12 @@ export function Header() {
               <DropdownMenuTrigger asChild>
                 <Avatar className="h-9 w-9 cursor-pointer">
                   <AvatarImage src={`https://api.dicebear.com/8.x/bottts-neutral/svg?seed=${user.uid}`} alt="User" />
-                  <AvatarFallback>{user.email?.charAt(0).toUpperCase()}</AvatarFallback>
+                  <AvatarFallback>{getUsernameFallback()}</AvatarFallback>
                 </Avatar>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
                  <DropdownMenuItem disabled>
-                    <span className="text-sm text-muted-foreground">{user.email}</span>
+                    <span className="text-sm text-muted-foreground">{getUsername()}</span>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>

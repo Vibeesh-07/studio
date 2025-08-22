@@ -17,7 +17,7 @@ import { useState } from "react"
 import { Loader2 } from "lucide-react"
 
 const loginSchema = z.object({
-  email: z.string().email("Invalid email address."),
+  username: z.string().min(3, "Username must be at least 3 characters."),
   password: z.string().min(1, "Password is required."),
 })
 
@@ -29,7 +29,7 @@ export default function LoginPage() {
   const form = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      email: "",
+      username: "",
       password: "",
     },
   });
@@ -37,14 +37,16 @@ export default function LoginPage() {
   const handleLogin = async (values: z.infer<typeof loginSchema>) => {
     setIsSubmitting(true);
     try {
-      await signInWithEmailAndPassword(auth, values.email, values.password);
+      // We are using email/password auth, but treating the username as the email's local-part.
+      const email = `${values.username}@bidhome.app`;
+      await signInWithEmailAndPassword(auth, email, values.password);
       router.push('/');
     } catch (error: any) {
       console.error("Login failed", error);
       toast({
         variant: "destructive",
         title: "Login Failed",
-        description: error.message || "Could not sign you in. Please check your credentials and try again.",
+        description: "Could not sign you in. Please check your credentials and try again.",
       });
     } finally {
       setIsSubmitting(false);
@@ -67,12 +69,12 @@ export default function LoginPage() {
                 <form onSubmit={form.handleSubmit(handleLogin)} className="space-y-4">
                   <FormField
                     control={form.control}
-                    name="email"
+                    name="username"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Email</FormLabel>
+                        <FormLabel>Username</FormLabel>
                         <FormControl>
-                          <Input placeholder="name@example.com" {...field} />
+                          <Input placeholder="your_username" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>

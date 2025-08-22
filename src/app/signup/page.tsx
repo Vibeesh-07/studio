@@ -17,7 +17,7 @@ import { useState } from "react"
 import { Loader2 } from "lucide-react"
 
 const signupSchema = z.object({
-  email: z.string().email("Invalid email address."),
+  username: z.string().min(3, "Username must be at least 3 characters.").regex(/^[a-zA-Z0-9_]+$/, "Username can only contain letters, numbers, and underscores."),
   password: z.string().min(6, "Password must be at least 6 characters."),
 })
 
@@ -29,7 +29,7 @@ export default function SignupPage() {
   const form = useForm<z.infer<typeof signupSchema>>({
     resolver: zodResolver(signupSchema),
     defaultValues: {
-      email: "",
+      username: "",
       password: "",
     },
   });
@@ -37,14 +37,16 @@ export default function SignupPage() {
   const handleSignup = async (values: z.infer<typeof signupSchema>) => {
     setIsSubmitting(true);
     try {
-      await createUserWithEmailAndPassword(auth, values.email, values.password);
+      // We are using email/password auth, but treating the username as the email's local-part.
+      const email = `${values.username}@bidhome.app`;
+      await createUserWithEmailAndPassword(auth, email, values.password);
       router.push('/');
     } catch (error: any) {
        console.error("Sign up failed", error);
       toast({
         variant: "destructive",
         title: "Sign up Failed",
-        description: error.message || "Could not create your account. Please try again.",
+        description: error.code === 'auth/email-already-in-use' ? "This username is already taken." : "Could not create your account. Please try again.",
       });
     } finally {
         setIsSubmitting(false);
@@ -67,12 +69,12 @@ export default function SignupPage() {
                 <form onSubmit={form.handleSubmit(handleSignup)} className="space-y-4">
                   <FormField
                     control={form.control}
-                    name="email"
+                    name="username"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Email</FormLabel>
+                        <FormLabel>Username</FormLabel>
                         <FormControl>
-                          <Input placeholder="name@example.com" {...field} />
+                          <Input placeholder="choose_a_username" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
