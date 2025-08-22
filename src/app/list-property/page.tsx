@@ -59,8 +59,7 @@ export default function ListPropertyPage() {
         setIsSubmitting(true);
 
         try {
-            // Create property document in Firestore
-            await addDoc(collection(db, "properties"), {
+            const propertyData: any = {
                 title: values.title,
                 type: values.propertyType,
                 address: values.address,
@@ -68,16 +67,26 @@ export default function ListPropertyPage() {
                 currentBid: values.startingBid,
                 endDate: Timestamp.fromDate(values.auctionEndDate),
                 description: values.description,
-                images: [], // No images will be stored
+                images: [],
                 seller: user.uid,
                 createdAt: Timestamp.now(),
-                 specs: { 
-                    bedrooms: values.propertyType === 'villa' ? 3 : undefined,
-                    bathrooms: values.propertyType === 'villa' ? 2 : undefined,
-                    area: values.propertyType === 'villa' ? 1800 : undefined,
-                    lotSize: values.propertyType === 'plot' ? 5 : undefined,
-                },
-            });
+                specs: {},
+            };
+            
+            if (values.propertyType === 'villa') {
+                propertyData.specs = {
+                    bedrooms: 3,
+                    bathrooms: 2,
+                    area: 1800,
+                };
+            } else if (values.propertyType === 'plot') {
+                propertyData.specs = {
+                    lotSize: 5,
+                };
+            }
+
+            // Create property document in Firestore
+            await addDoc(collection(db, "properties"), propertyData);
 
             toast({
                 title: "Property Listed!",
