@@ -35,8 +35,12 @@ export default function ListPropertyPage() {
     const form = useForm<z.infer<typeof propertySchema>>({
         resolver: zodResolver(propertySchema),
         defaultValues: {
+            propertyType: undefined,
             address: "",
+            startingBid: undefined,
             description: "",
+            auctionEndDate: undefined,
+            photos: undefined,
         },
     });
     
