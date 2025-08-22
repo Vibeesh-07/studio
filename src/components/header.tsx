@@ -8,15 +8,43 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { LayoutGrid, LogOut, PlusCircle, User } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { useEffect, useState } from 'react';
 
 export function Header() {
   const pathname = usePathname();
-  const isLoggedIn = true; // Mocking logged in state for UI demonstration
+  // We'll use local storage to simulate auth state
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [userType, setUserType] = useState<'buyer' | 'seller' | null>(null);
 
+  useEffect(() => {
+    // This check is needed to prevent SSR errors with localStorage
+    if (typeof window !== 'undefined') {
+      const loggedIn = localStorage.getItem('isLoggedIn') === 'true';
+      const type = localStorage.getItem('userType') as 'buyer' | 'seller' | null;
+      setIsLoggedIn(loggedIn);
+      setUserType(type);
+    }
+  }, [pathname]); // Rerun on route change
+
+  const handleLogout = () => {
+    localStorage.removeItem('isLoggedIn');
+    localStorage.removeItem('userType');
+    setIsLoggedIn(false);
+    setUserType(null);
+    // Redirect to home or login page after logout
+    window.location.href = '/';
+  };
+  
   const navLinks = [
     { href: '/', label: 'Browse' },
-    { href: '/dashboard', label: 'Dashboard' },
   ];
+   
+  if (isLoggedIn && userType === 'seller') {
+    navLinks.push({ href: '/dashboard', label: 'Dashboard' });
+  }
+  if (isLoggedIn && userType === 'buyer') {
+     navLinks.push({ href: '/dashboard', label: 'My Bids' });
+  }
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -37,12 +65,14 @@ export function Header() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-4">
-          <Button asChild className="bg-accent text-accent-foreground hover:bg-accent/90">
-            <Link href="/list-property">
-              <PlusCircle className="mr-2 h-4 w-4" />
-              List Property
-            </Link>
-          </Button>
+          {isLoggedIn && userType === 'seller' && (
+             <Button asChild className="bg-accent text-accent-foreground hover:bg-accent/90">
+                <Link href="/list-property">
+                  <PlusCircle className="mr-2 h-4 w-4" />
+                  List Property
+                </Link>
+              </Button>
+          )}
           {isLoggedIn ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -59,13 +89,13 @@ export function Header() {
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link href="/dashboard">
+                   <Link href="/dashboard">
                     <LayoutGrid className="mr-2 h-4 w-4" />
                     <span>Dashboard</span>
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem className="text-destructive focus:bg-destructive focus:text-destructive-foreground">
+                <DropdownMenuItem onClick={handleLogout} className="text-destructive focus:bg-destructive focus:text-destructive-foreground cursor-pointer">
                   <LogOut className="mr-2 h-4 w-4" />
                   <span>Log out</span>
                 </DropdownMenuItem>
